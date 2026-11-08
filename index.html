@@ -2,39 +2,161 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Kavtaut</title>
-
-        <link rel="stylesheet" href="./node_modules/prismjs/themes/prism-okaidia.css" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'"
+        />
+        <title>Kavtaut · API workspace</title>
         <link rel="stylesheet" href="style.css" />
     </head>
     <body>
-        <div id="location-bar">
-            <select id="method">
-                <option value="GET">GET</option>
-                <option value="POST">POST</option>
-                <option value="PUT">PUT</option>
-                <option value="PATCH">PATCH</option>
-                <option value="DELETE">DELETE</option>
-            </select>
-
-            <input type="text" id="url" placeholder="http://localhost:3000/v1/api/ping" />
-
-            <button type="button" id="send">Send</button>
-        </div>
-        <div id="main">
-            <div id="request-panel">#request-panel</div>
-            <div id="response-panel">
-                <pre><code id="response" class="language-json"></code></pre>
+        <aside>
+            <div class="brand"><span class="logo">K</span> kavtaut <small>API WORKSPACE</small></div>
+            <button id="new" class="wide">＋ New request</button>
+            <div class="sidebar-tabs">
+                <button id="collections-tab" class="active">Collections</button
+                ><button id="history-tab">History</button>
             </div>
-        </div>
-        <div id="status-bar">
-            <span id="name">Kavtaut</span>
-            <span id="version">v0.0.1</span>
-        </div>
-
-        <script src="./node_modules/prismjs/prism.js"></script>
-        <script src="./node_modules/prismjs/components/prism-json.min.js"></script>
-        <script src="./renderer.js"></script>
+            <input id="search" placeholder="Search requests…" aria-label="Search saved requests" />
+            <div class="section-title">YOUR WORKSPACE <button id="folder-add" title="New folder">＋</button></div>
+            <div id="library"></div>
+            <div class="sidebar-bottom">
+                <button id="export">Export</button><button id="import">Import</button
+                ><input id="import-file" type="file" accept="application/json" hidden />
+            </div>
+        </aside>
+        <main>
+            <header>
+                <div>
+                    <span id="request-location" class="eyebrow">New Request</span>
+                    <h1 id="heading">Untitled request</h1>
+                </div>
+                <div class="actions">
+                    <button id="variables-open">⌘ Variables</button><button id="theme-open">◐ Theme</button
+                    ><button id="save">Save request</button>
+                </div>
+            </header>
+            <section class="request-url">
+                <select id="method" aria-label="HTTP method">
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PUT</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                    <option>HEAD</option>
+                    <option>OPTIONS</option>
+                    <option>TRACE</option>
+                    <option>PROPFIND</option>
+                    <option>REPORT</option>
+                    <option value="custom">Custom…</option>
+                </select>
+                <input id="custom-method" placeholder="METHOD" aria-label="Custom HTTP method" hidden />
+                <input id="url" placeholder="https://api.example.com/v1/users" aria-label="Request URL" /><button
+                    id="send"
+                    class="primary"
+                >
+                    Send request ↗
+                </button>
+            </section>
+            <div class="request-details">
+                <nav id="request-tabs">
+                    <button data-tab="params" class="active">Query params</button
+                    ><button data-tab="headers">Headers</button><button data-tab="auth">Authorization</button
+                    ><button data-tab="body">Body</button><button data-tab="graphql">GraphQL</button>
+                </nav>
+                <section id="params" class="pane active">
+                    <p class="hint">Query parameters are appended to the URL. Use {{variable}} anywhere.</p>
+                    <div id="params-rows"></div>
+                    <button data-add="params">＋ Add parameter</button>
+                </section>
+                <section id="headers" class="pane">
+                    <p class="hint">Set request headers. Uncheck a row to exclude it.</p>
+                    <div id="headers-rows"></div>
+                    <button data-add="headers">＋ Add header</button>
+                </section>
+                <section id="auth" class="pane">
+                    <label
+                        >Authorization
+                        <select id="auth-type">
+                            <option value="none">No auth</option>
+                            <option value="bearer">Bearer token</option>
+                            <option value="basic">Basic auth</option>
+                        </select></label
+                    ><label>Token / username<input id="auth-user" autocomplete="off" /></label
+                    ><label>Password (Basic auth)<input id="auth-password" type="password" autocomplete="off" /></label>
+                </section>
+                <section id="body" class="pane">
+                    <div class="toolbar">
+                        <select id="body-type">
+                            <option value="none">No body</option>
+                            <option value="json">JSON</option>
+                            <option value="form">Multipart form data</option>
+                            <option value="urlencoded">URL encoded form</option>
+                            <option value="xml">XML</option>
+                            <option value="text">Plain text</option>
+                            <option value="html">HTML</option>
+                            <option value="raw">Raw / custom content type</option></select
+                        ><button id="format">Format JSON</button>
+                    </div>
+                    <div id="body-editor" class="editor">
+                        <pre aria-hidden="true"><code id="body-highlight"></code></pre>
+                        <textarea id="body-text" spellcheck="false" aria-label="Request body"></textarea>
+                    </div>
+                    <div id="form-editor" hidden>
+                        <div id="form-rows"></div>
+                        <button data-add="form">＋ Add field</button>
+                    </div>
+                </section>
+                <section id="graphql" class="pane">
+                    <p class="hint">
+                        GraphQL sends a JSON POST with query and variables. Selecting this tab enables GraphQL mode.
+                    </p>
+                    <label>Query</label>
+                    <div class="editor">
+                        <pre aria-hidden="true"><code id="query-highlight"></code></pre>
+                        <textarea id="query" spellcheck="false" aria-label="GraphQL query"></textarea>
+                    </div>
+                    <label>Variables (JSON)<textarea id="graphql-vars" spellcheck="false">{}</textarea></label>
+                </section>
+            </div>
+            <section class="response">
+                <div class="response-heading">
+                    <h2>Response <span id="response-status">Ready to send</span></h2>
+                    <div>
+                        <span id="metrics"></span><button id="response-copy">Copy</button
+                        ><button id="response-download">Download</button>
+                    </div>
+                </div>
+                <nav id="response-tabs">
+                    <button data-view="pretty" class="active">Pretty</button><button data-view="raw">Raw</button
+                    ><button data-view="headers">Headers</button>
+                </nav>
+                <div id="empty">
+                    <span>↗</span>
+                    <h2>Your next discovery starts here</h2>
+                    <p>Enter a URL and send a request to inspect the response.</p>
+                    <small>⌘ / Ctrl + Enter to send · ⌘ / Ctrl + S to save</small>
+                </div>
+                <pre id="response-pre" hidden><code id="response-code"></code></pre>
+            </section>
+            <footer>
+                <span><i></i> Local workspace</span><span id="notice" role="status">Ready</span
+                ><span>KAVTAUT · 1.0</span>
+            </footer>
+        </main>
+        <dialog id="settings">
+            <form method="dialog">
+                <div class="dialog-heading">
+                    <h2 id="settings-title"></h2>
+                    <button>✕</button>
+                </div>
+                <div id="settings-content"></div>
+            </form>
+        </dialog>
+        <script src="node_modules/prismjs/prism.js"></script>
+        <script src="node_modules/prismjs/components/prism-json.min.js"></script>
+        <script src="node_modules/prismjs/components/prism-graphql.min.js"></script>
+        <script src="renderer.js"></script>
     </body>
 </html>
