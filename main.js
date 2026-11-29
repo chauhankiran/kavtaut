@@ -4,6 +4,8 @@ const https = require("node:https");
 const fs = require("node:fs");
 const { app, BrowserWindow, ipcMain, Menu } = require("electron");
 
+const appIcon = path.join(__dirname, "assets", "icon.png");
+
 let sidebarVisible = true;
 ipcMain.handle("sidebar:visible", () => sidebarVisible);
 
@@ -125,6 +127,7 @@ function createWindow() {
         minWidth: 900,
         minHeight: 650,
         backgroundColor: "#111318",
+        icon: appIcon,
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             contextIsolation: true,
@@ -139,6 +142,7 @@ function createWindow() {
     win.loadFile("index.html");
 }
 app.whenReady().then(() => {
+    if (process.platform === "darwin" && !app.isPackaged) app.dock.setIcon(appIcon);
     try {
         const preferences = JSON.parse(
             fs.readFileSync(path.join(app.getPath("userData"), "ui-preferences.json"), "utf8"),

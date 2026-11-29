@@ -3,19 +3,61 @@
     "version": "1.0.0",
     "description": "API Client for Experimentalist!",
     "main": "main.js",
+    "desktopName": "kavtaut.desktop",
     "scripts": {
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "start": "electron ."
+        "start": "electron .",
+        "dist": "electron-builder --publish never"
     },
-    "author": "KC <kc@marichi.dev",
+    "author": {
+        "name": "KC",
+        "email": "kc@marichi.dev"
+    },
     "license": "GPL-3.0-only",
     "type": "commonjs",
     "devDependencies": {
         "electron": "44.5.1",
+        "electron-builder": "26.18.0",
         "prettier": "3.9.9"
     },
     "dependencies": {
         "prismjs": "^1.30.0"
+    },
+    "homepage": "https://github.com/chauhankiran/kavtaut",
+    "build": {
+        "appId": "dev.marichi.kavtaut",
+        "productName": "Kavtaut",
+        "artifactName": "${name}-${version}-${arch}.${ext}",
+        "files": [
+            "main.js",
+            "preload.js",
+            "renderer.js",
+            "index.html",
+            "style.css",
+            "assets/icon.png",
+            "LICENSE"
+        ],
+        "linux": {
+            "icon": "build/icons",
+            "syncDesktopName": true,
+            "target": [
+                "deb",
+                "rpm"
+            ],
+            "category": "Development"
+        },
+        "win": {
+            "icon": "build/icon.ico",
+            "target": [
+                "nsis"
+            ]
+        },
+        "mac": {
+            "icon": "build/icon.icns",
+            "target": [
+                "dmg"
+            ]
+        }
     }
 }

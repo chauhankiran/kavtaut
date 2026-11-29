@@ -85,10 +85,9 @@ aside {
     margin-bottom: 28px;
 }
 .logo {
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    padding: 1px 7px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    vertical-align: middle;
     margin-right: 7px;
 }
 .brand small {
