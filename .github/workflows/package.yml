@@ -57,3 +57,53 @@ jobs:
                       dist/*.rpm
                       dist/*.exe
                       dist/*.dmg
+
+    draft-release:
+        name: Prepare draft release
+        needs: package
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        concurrency:
+            group: draft-release-${{ github.ref }}
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: kavtaut-*
+                  path: installers
+
+            - name: Attach installers to draft release
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  installers=(
+                      installers/kavtaut-linux/*.deb
+                      installers/kavtaut-linux/*.rpm
+                      installers/kavtaut-windows/*.exe
+                      installers/kavtaut-macos/*-x64.dmg
+                      installers/kavtaut-macos/*-arm64.dmg
+                  )
+                  for installer in "${installers[@]}"; do
+                      if [[ ! -s "$installer" ]]; then
+                          echo "Missing or empty installer: $installer" >&2
+                          exit 1
+                      fi
+                  done
+                  if [[ "${#installers[@]}" -ne 5 ]]; then
+                      echo "Expected exactly five installers" >&2
+                      exit 1
+                  fi
+
+                  if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft'); then
+                      if [[ "$draft" != true ]]; then
+                          echo "Release $GITHUB_REF_NAME is already published."
+                          exit 0
+                      fi
+                      gh release upload "$GITHUB_REF_NAME" "${installers[@]}" --clobber
+                  else
+                      gh release create "$GITHUB_REF_NAME" "${installers[@]}" \
+                          --draft --verify-tag --generate-notes --title "Kavtaut $GITHUB_REF_NAME"
+                  fi
